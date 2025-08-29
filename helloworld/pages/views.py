@@ -1,10 +1,11 @@
-from django.shortcuts import render # here by default 
-from django.views.generic import TemplateView 
-from django.views import View
-from django.http import HttpResponseRedirect  # Agrega esta importación
+from django.shortcuts import render, redirect, get_object_or_404 
+from django.views.generic import TemplateView, ListView 
+from django.views import View 
+from django.http import HttpResponseRedirect 
+from django.urls import reverse 
 from django import forms 
-from django.shortcuts import redirect 
-
+from django.core.exceptions import ValidationError 
+from .models import Product 
 
 class HomePageView(TemplateView):
     template_name = 'pages/home.html'
@@ -27,13 +28,16 @@ class AboutPageView(TemplateView):
 class ContactView(TemplateView):
     template_name = 'pages/contact.html'
 
-class Product: 
-    products = [ 
-        {"id":"1", "name":"TV", "description":"Best TV", "price": 1000}, 
-        {"id":"2", "name":"iPhone", "description":"Best iPhone", "price": 2000}, 
-        {"id":"3", "name":"Chromecast", "description":"Best Chromecast"," price": 3000}, 
-        {"id":"4", "name":"Glasses", "description":"Best Glasses", "price": 4000}, 
-    ] 
+class ProductIndexView(View): 
+    template_name = 'products/index.html' 
+ 
+    def get(self, request): 
+        viewData = {} 
+        viewData["title"] = "Products - Online Store" 
+        viewData["subtitle"] =  "List of products" 
+        viewData["products"] = Product.objects.all() 
+ 
+        return render(request, self.template_name, viewData)
  
 class ProductIndexView(View): 
     template_name = 'products/index.html' 
@@ -49,27 +53,28 @@ class ProductIndexView(View):
 class ProductShowView(View): 
     template_name = 'products/show.html' 
  
+ 
     def get(self, request, id): 
-        # Validar si el id es un número válido y existe el producto
-        try:
-            idx = int(id) - 1
-            if idx < 0 or idx >= len(Product.products):
-                return HttpResponseRedirect('/')  # Redirige a home si no es válido
-            product = Product.products[idx]
-        except (ValueError, IndexError):
-            return HttpResponseRedirect('/')  # Redirige a home si hay error
-
+ 
+        # Check if product id is valid 
+        try: 
+            product_id = int(id) 
+            if product_id < 1: 
+                raise ValueError("Product id must be 1 or greater") 
+            product = get_object_or_404(Product, pk=product_id) 
+        except (ValueError, IndexError): 
+            # If the product id is not valid, redirect to the home page 
+            return HttpResponseRedirect(reverse('home')) 
+         
         viewData = {} 
-        viewData["title"] = product["name"] + " - Online Store" 
-        viewData["subtitle"] =  product["name"] + " - Product information" 
+        product = get_object_or_404(Product, pk=product_id) 
+        viewData["title"] = product.name + " - Online Store" 
+        viewData["subtitle"] =  product.name + " - Product information" 
         viewData["product"] = product 
  
         return render(request, self.template_name, viewData)
+    
 
-    name = forms.CharField(required=True) 
-    price = forms.FloatField(required=True) 
- 
- 
 class ProductForm(forms.Form): 
     name = forms.CharField(required=True) 
     price = forms.FloatField(required=True) 
@@ -93,3 +98,14 @@ class ProductCreateView(View):
             return render(request, 'products/created.html', {"title": "Product created"})
         # Si el formulario no es válido, vuelve a mostrar el formulario con errores
         return render(request, self.template_name, {"title": "Create product", "form": form})
+    
+class ProductListView(ListView): 
+    model = Product 
+    template_name = 'product_list.html' 
+    context_object_name = 'products'  # This will allow you to loop through 'products' in your template 
+ 
+    def get_context_data(self, **kwargs): 
+        context = super().get_context_data(**kwargs) 
+        context['title'] = 'Products - Online Store' 
+        context['subtitle'] = 'List of products' 
+        return context   
