@@ -36,19 +36,7 @@ class ProductIndexView(View):
         viewData["title"] = "Products - Online Store" 
         viewData["subtitle"] =  "List of products" 
         viewData["products"] = Product.objects.all() 
- 
         return render(request, self.template_name, viewData)
- 
-class ProductIndexView(View): 
-    template_name = 'products/index.html' 
- 
-    def get(self, request): 
-        viewData = {} 
-        viewData["title"] = "Products - Online Store" 
-        viewData["subtitle"] =  "List of products" 
-        viewData["products"] = Product.products 
- 
-        return render(request, self.template_name, viewData) 
  
 class ProductShowView(View): 
     template_name = 'products/show.html' 
@@ -108,4 +96,4 @@ class ProductListView(ListView):
         context = super().get_context_data(**kwargs) 
         context['title'] = 'Products - Online Store' 
         context['subtitle'] = 'List of products' 
-        return context   
+        return context
