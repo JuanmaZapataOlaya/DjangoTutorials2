@@ -63,9 +63,9 @@ class ProductShowView(View):
         return render(request, self.template_name, viewData)
     
 
-class ProductForm(forms.Form): 
-    name = forms.CharField(required=True) 
-    price = forms.FloatField(required=True) 
+class ProductForm(forms.Form):
+    name = forms.CharField(label="Name", max_length=100)
+    price = forms.FloatField(label="Price", min_value=0.01)
 
     def clean_price(self):
         price = self.cleaned_data.get('price')
